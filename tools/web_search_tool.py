@@ -13,6 +13,7 @@ async def web_search(ctx: RunContext, query: str) -> str:
     """
     Search the web with a specific query and return a summary of the top results.
     """
+    print("-- TOOL USED -- Performing web search for query:", query)
     try:
         searxng_url = ctx.deps.searxng_base_url
         params = {"q": query, "format": "json"}

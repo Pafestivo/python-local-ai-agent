@@ -59,6 +59,7 @@ pluggy==1.6.0
 postgrest==1.0.2
 prompt_toolkit==3.0.51
 propcache==0.3.1
+psutil==7.1.0
 pyasn1==0.6.1
 pyasn1_modules==0.4.2
 PyAutoGUI==0.9.54

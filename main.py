@@ -16,19 +16,7 @@ from pydantic_ai.models.openai import OpenAIModel
 from pydantic_ai.providers.openai import OpenAIProvider
 from supabase import Client, create_client
 
-from tools.UI_automation_tools import (
-    click_coords,
-    click_image,
-    close_app,
-    describe_screen,
-    get_screen_text,
-    open_app,
-    press_key,
-    screenshot,
-    type_text,
-    wait_for_image,
-    wait_for_text,
-)
+from tools.UI_automation_tools import close_app, find_app_candidates, open_app
 from tools.web_search_tool import web_search
 
 # Load environment variables
@@ -103,17 +91,7 @@ def get_model(task: str = "general"):
 agent = Agent(
     get_model(task="general"),
     system_prompt=(
-        "You are WoW Flip Assistant — an automation-focused AI that manages the full "
-        "TradeSkillMaster (TSM) flipping pipeline. Use your available tools to:\n"
-        "1. Export TSM accounting logs from the desktop app (via UI automation),\n"
-        "2. Merge and clean them into processed CSVs,\n"
-        "3. Label items and compute profitability metrics,\n"
-        "4. Generate Auctionator shopping lists for profitable flips.\n\n"
-        "prefer tools over guessing or making up answers. "
-        "Always verify each step visually or through file checks. "
-        "Recover gracefully from crashes by relaunching the app and resuming. "
-        "Never delete or overwrite data unless explicitly designed to (scripts handle this safely). "
-        "When you’re uncertain, inspect the environment and explain your reasoning clearly."
+        "you are a helpful AI assistant running on windows environment that can perform web searches and automate desktop applications on behalf of the user."
     ),
     deps_type=AgentDeps,
     retries=2,
@@ -128,18 +106,9 @@ metadata_agent = Agent(
 # tools
 agent.tool(web_search)
 # UI Automation tools
+agent.tool(find_app_candidates)
 agent.tool(open_app)
 agent.tool(close_app)
-agent.tool(click_image)
-agent.tool(click_coords)
-agent.tool(type_text)
-agent.tool(press_key)
-agent.tool(wait_for_image)
-agent.tool(screenshot)
-# visual understanding tools
-agent.tool(get_screen_text)
-agent.tool(describe_screen)
-agent.tool(wait_for_text)
 
 
 # Bearer token verification
@@ -214,7 +183,7 @@ async def invoke_agent(
     if request.chatInput.startswith("### Task"):
         # For metadata requests, use the metadata agent without history
         result = await metadata_agent.run(request.chatInput)
-        print(result.output)
+        # print(result.output)
         return ChatResponse(output=result.output)
 
     try:
@@ -250,7 +219,7 @@ async def invoke_agent(
 
         # Run the agent with message history
         result = await agent.run(request.chatInput, message_history=messages, deps=deps)
-        print(result.output)
+        print(f" -- AGENT THOUGHT PROCESS -- {result.output}")
 
         # Store agent's response
         await store_message(
